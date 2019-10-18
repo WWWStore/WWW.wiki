@@ -1,26 +1,24 @@
-    function addToCart(req, res, next) {
-      products.get(req.params.id)
-        .then(result => {
-          if (!result) {
-            next();
-            return;
-          }
-          let update = {
-            $push: {
-              wagon: {
-                product: req.params.id,
-                quantity: req.body.quantity,
-                productData: result.toJSON(),
-              },
-            },
-          };
-          User.update(req.user._id, update)
-            .then(user => {
-              return user.populateWagon();
-            })
-            .then(saved => {
-              res.send(saved.wagon).status(200);
-            });
-        })
-        .catch(next);
+    if(req.headers.authorization) {
+      try {
+        let [authType, authString] = (req.headers.authorization || '').split(/\s+/);
+        switch(authType.toLowerCase()) {
+        case 'basic':
+          return await _authBasic(authString);
+        case 'bearer':
+          return await _authBearer(authString);
+        default:
+          return await _authError();
+        }
+      }
+      catch(err) {
+        return await _authError(err);
+      }
+    } else if (req.cookies) {
+      console.log(req.cookies);
+    } else {
+      User.create({
+        username: `NONUSER-${uuid()}`,
+        password: uuid(),
+      })
+        .then(_authenticate);
     }
